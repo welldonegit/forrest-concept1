@@ -7,6 +7,7 @@
  */
 import { Image } from 'astro:assets';
 import { resolveImage, type ConstructionBlock, type ConstructionUpdate } from '../../lib/content';
+import { coverSrcset, type CoverFrame } from '../../lib/cover-image';
 import { monthOf } from '../../lib/dates';
 
 interface Props {
@@ -24,8 +25,14 @@ const photos = await Promise.all(u.slides.map(resolveImage));
 const Heading = heading;
 const titleId = `${idPrefix}-${u._key}`;
 // Ширина фото 9:16 = --ct-media-h × 9/16 (tokens.css): 293 (≥1600), 276 (≥1280), 196 (≥768);
-// <768 — во всю ширину карточки.
-const sizes = '(max-width: 767px) calc(100vw - 52px), (max-width: 1279px) 196px, (max-width: 1599px) 276px, 293px';
+// <768 — во всю ширину карточки. Фото шире 9:16 cover вписывает по высоте (src/lib/cover-image.ts).
+const photoFrames: CoverFrame[] = [
+  { media: '(max-width: 480px)', w: 'calc(100vw - 52px)', wMax: 428, ratio: 9 / 16, dpr: 3 },
+  { media: '(max-width: 767px)', w: 'calc(100vw - 52px)', wMax: 715, ratio: 9 / 16, dpr: 2 },
+  { media: '(max-width: 1279px)', w: '196px', wMax: 196, ratio: 9 / 16, dpr: 2 },
+  { media: '(max-width: 1599px)', w: '276px', wMax: 276, ratio: 9 / 16, dpr: 2 },
+  { w: '293px', wMax: 293, ratio: 9 / 16, dpr: 2 },
+];
 const arrow = (dir: 'prev' | 'next') => (dir === 'prev' ? 'M19 12H5M11 6l-6 6 6 6' : 'M5 12h14M13 6l6 6-6 6');
 ---
 <article class="ct__item" data-ct-item aria-labelledby={titleId}>
@@ -38,7 +45,7 @@ const arrow = (dir: 'prev' | 'next') => (dir === 'prev' ? 'M19 12H5M11 6l-6 6 6 
       <div class="ct__slides" data-ct-slides>
         {photos.map((ph) => (
           <div class="ct__slide">
-            <Image class="ct__img" src={ph.src} alt={ph.alt} widths={[180, 300, 400, 560, 720, 900]} sizes={sizes} format="avif" loading="lazy" decoding="async" style={`--focus:${ph.position}`} />
+            <Image class="ct__img" src={ph.src} alt={ph.alt} {...coverSrcset(ph.src, photoFrames)} format="avif" loading="lazy" decoding="async" style={`--focus:${ph.position}`} />
           </div>
         ))}
       </div>

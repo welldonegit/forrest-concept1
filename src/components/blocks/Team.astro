@@ -15,6 +15,7 @@
  */
 import { Image } from 'astro:assets';
 import { resolveImage, type TeamBlock } from '../../lib/content';
+import { coverSrcset, type CoverFrame } from '../../lib/cover-image';
 
 interface Props {
   block: TeamBlock;
@@ -23,6 +24,18 @@ interface Props {
 const { block } = Astro.props;
 const id = block.anchor;
 const showPhotos = block.showPhotos === true;
+// Рамка фото компании (team.css, tokens.css): ≥901 — ширина --team-photo-w, высота — панель
+// (--team-panel-min: clamp(560px, 100vh − 160px, 780px)); 701–900 — 244 × высота текста (~400–560);
+// ≤700 — во всю ширину, 4:5. Фото горизонтальные → cover вписывает по высоте (src/lib/cover-image.ts).
+const panelH = 'clamp(560px, 100vh - 160px, 780px)';
+const photoFrames: CoverFrame[] = [
+  { media: '(max-width: 480px)', w: 'calc(100vw - 36px)', wMax: 444, ratio: 4 / 5, dpr: 3 },
+  { media: '(max-width: 700px)', w: 'calc(100vw - 36px)', wMax: 664, ratio: 4 / 5, dpr: 2 },
+  { media: '(max-width: 900px)', w: '244px', wMax: 244, h: '480px', hMax: 560, dpr: 2 },
+  { media: '(max-width: 1279px)', w: '244px', wMax: 244, h: panelH, hMax: 780, dpr: 2 },
+  { media: '(max-width: 1599px)', w: '346px', wMax: 346, h: panelH, hMax: 780, dpr: 2 },
+  { w: '380px', wMax: 380, h: panelH, hMax: 780, dpr: 2 },
+];
 const members = await Promise.all(
   block.members.map(async (m) => ({
     ...m,
@@ -75,7 +88,7 @@ const rows = (sel: number) => members.map((_, i) => `minmax(var(--team-tab-min),
           <div class="team__panel-in">
             <div class="team__page">
               <div class="team__photo">
-                <Image class="team__img" src={m.photoImg.src} alt={m.photoImg.alt} widths={[400, 600, 760, 1000]} sizes="(max-width: 700px) calc(100vw - 36px), (max-width: 900px) 245px, (max-width: 1599px) 346px, 380px" format="avif" loading="lazy" decoding="async" style={`--focus:${m.photoImg.position}`} />
+                <Image class="team__img" src={m.photoImg.src} alt={m.photoImg.alt} {...coverSrcset(m.photoImg.src, photoFrames)} format="avif" loading="lazy" decoding="async" style={`--focus:${m.photoImg.position}`} />
               </div>
               <div class="team__body">
                 <h3 class="team__name text-team-name">{m.role}</h3>
