@@ -11,6 +11,7 @@
 import { Image } from 'astro:assets';
 import SwipeHint from '../ui/SwipeHint.astro';
 import { resolveImage, type InfrastructureBlock } from '../../lib/content';
+import { coverSrcset, type CoverFrame } from '../../lib/cover-image';
 
 interface Props {
   block: InfrastructureBlock;
@@ -22,6 +23,14 @@ const id = block.anchor;
 const trackId = `${id}-track`;
 const items = await Promise.all(block.items.map(async (it) => ({ ...it, photo: await resolveImage(it.image) })));
 const num = (i: number) => String(i + 1).padStart(2, '0');
+// Рамка фото (infrastructure.css, tokens.css): карточка --infra-card-w × 4:5 — 429 (≥1600), 356 (≥1280), 312;
+// при наведении фото увеличивается до 1.1 — запас в sizes (src/lib/cover-image.ts).
+const photoFrames: CoverFrame[] = [
+  { media: '(max-width: 767px)', w: '312px', wMax: 312, ratio: 4 / 5, dpr: 3 },
+  { media: '(max-width: 1279px)', w: '312px', wMax: 312, ratio: 4 / 5, dpr: 2 },
+  { media: '(max-width: 1599px)', w: '356px', wMax: 356, ratio: 4 / 5, dpr: 2 },
+  { w: '429px', wMax: 429, ratio: 4 / 5, dpr: 2 },
+];
 ---
 <section class="infra" id={id} aria-labelledby={`${id}-title`} data-anim-block="infrastructure">
   <h2 class="infra__title text-display-sm" id={`${id}-title`}>
@@ -37,7 +46,7 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
             <li class="infra__item" aria-hidden={clone ? 'true' : undefined} data-clone={clone ? '' : undefined}>
               <article class="infra__card" tabindex={clone ? undefined : 0} aria-labelledby={clone ? undefined : `${id}-c${i}`} data-infra-card>
                 <span class="infra__num text-infra-num" aria-hidden="true">{num(i)}</span>
-                <Image class="infra__img" src={it.photo.src} alt={it.photo.alt} widths={[360, 540, 720, 860]} sizes="(max-width: 1599px) 356px, 429px" format="avif" loading="lazy" decoding="async" draggable="false" style={`--focus:${it.photo.position}`} />
+                <Image class="infra__img" src={it.photo.src} alt={it.photo.alt} {...coverSrcset(it.photo.src, photoFrames, 1.1)} format="avif" loading="lazy" decoding="async" draggable="false" style={`--focus:${it.photo.position}`} />
                 <span class="infra__dim" aria-hidden="true"></span>
                 <span class="infra__scrim" aria-hidden="true"></span>
                 <div class="infra__head">

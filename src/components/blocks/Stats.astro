@@ -6,6 +6,15 @@
  */
 import { Image } from 'astro:assets';
 import { resolveImage, type StatsBlock } from '../../lib/content';
+import { coverSrcset, type CoverFrame } from '../../lib/cover-image';
+
+// Рамка фото (stats.css, tokens.css): карточка 2:3 (≤767 — 3:4), колонки 4 / 3 / 2 (src/lib/cover-image.ts).
+const photoFrames: CoverFrame[] = [
+  { media: '(max-width: 480px)', w: '50vw', wMax: 240, ratio: 3 / 4, dpr: 3 },
+  { media: '(max-width: 767px)', w: '50vw', wMax: 384, ratio: 3 / 4, dpr: 2 },
+  { media: '(max-width: 1279px)', w: '33vw', wMax: 422, ratio: 2 / 3, dpr: 2 },
+  { w: '25vw', wMax: 480, ratio: 2 / 3, dpr: 2 },
+];
 
 interface Props {
   block: StatsBlock;
@@ -24,8 +33,7 @@ const cards = await Promise.all(
           class="stats__img"
           src={card.photo.src}
           alt={card.photo.alt}
-          widths={[480, 720, 960]}
-          sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
+          {...coverSrcset(card.photo.src, photoFrames)}
           format="avif"
           loading="lazy"
           decoding="async"
